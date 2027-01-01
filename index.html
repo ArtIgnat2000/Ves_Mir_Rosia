@@ -3,164 +3,188 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Природные зоны: таблицы по фильмам</title>
 <style>
   :root {
-    --bg-1: #24392f;
-    --bg-2: #2f4a3c;
-    --ink: #f4f1e6;
-    --muted: rgba(244, 241, 230, .72);
-    --line: rgba(244, 241, 230, .85);
-    --cell: #3a5a49;
-    --cell-head: #2c4738;
-    --focus: #ffd966;
-    --accent: #f4f1e6;
-    --accent-ink: #2f4a3c;
-    --radius: 14px;
+    --glass-fill: rgba(255, 255, 255, .16);
+    --glass-fill-strong: rgba(255, 255, 255, .28);
+    --glass-edge: rgba(255, 255, 255, .42);
+    --glass-shadow: 0 10px 40px rgba(10, 30, 50, .22);
+    --text: #ffffff;
+    --text-2: rgba(255, 255, 255, .78);
+    --text-3: rgba(255, 255, 255, .55);
+    --hairline: rgba(255, 255, 255, .22);
+    --tint: #0a84ff;
+    --radius-lg: 28px;
+    --radius-md: 20px;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
     min-height: 100vh;
-    font-family: Georgia, "Times New Roman", serif;
-    color: var(--ink);
-    background: radial-gradient(1200px 600px at 50% -10%, #3d5e4c 0%, var(--bg-2) 45%, var(--bg-1) 100%) fixed;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    background: #1b3d5a;
+    overflow-x: hidden;
   }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 18px 56px; }
+  /* Цветные «пятна» под стеклом, чтобы эффект блюра был заметен */
+  body::before, body::after {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: .9;
+  }
+  body::before {
+    width: 55vmax; height: 55vmax;
+    top: -18vmax; left: -12vmax;
+    background: radial-gradient(circle, #5ee0c8 0%, #2fa7c9 55%, transparent 70%);
+  }
+  body::after {
+    width: 60vmax; height: 60vmax;
+    bottom: -22vmax; right: -16vmax;
+    background: radial-gradient(circle, #b18cff 0%, #ff8fb1 45%, transparent 70%);
+  }
+  .bg-mid {
+    position: fixed; z-index: -1; inset: 0;
+    background: linear-gradient(160deg, #24586f 0%, #1d4a62 45%, #2d3b6b 100%);
+  }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 44px 18px 60px; }
 
   header { text-align: center; margin-bottom: 26px; }
   h1 {
-    margin: 0 0 8px;
-    font-size: clamp(26px, 4.5vw, 36px);
-    font-weight: normal;
-    letter-spacing: .02em;
+    margin: 0 0 6px;
+    font-size: clamp(28px, 5vw, 38px);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, .15);
   }
-  h1::after {
-    content: "";
-    display: block;
-    width: 56px;
-    height: 2px;
-    margin: 14px auto 0;
-    background: var(--focus);
-    opacity: .8;
-  }
-  .sub { margin: 0; color: var(--muted); font-style: italic; }
+  .sub { margin: 0; color: var(--text-2); font-size: 16px; }
 
+  /* Стеклянная панель */
+  .glass {
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .08);
+  }
+
+  /* Сегментированный переключатель фильмов */
   .tabs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: center;
-    margin-bottom: 22px;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    justify-content: center;
-    margin-top: 22px;
-  }
-
-  button {
-    font: inherit;
-    font-size: 15px;
-    cursor: pointer;
-    padding: 9px 16px;
-    border-radius: 999px;
-    border: 1.5px solid rgba(244, 241, 230, .7);
-    background: transparent;
-    color: var(--ink);
-    transition: background .15s ease, color .15s ease, border-color .15s ease, transform .1s ease;
-  }
-  button:hover { background: rgba(244, 241, 230, .12); border-color: var(--ink); }
-  button:active { transform: translateY(1px); }
-  button.active {
-    background: var(--accent);
-    color: var(--accent-ink);
-    border-color: var(--accent);
-    font-weight: bold;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
-  }
-  .tabs button {
+    gap: 4px;
+    padding: 5px;
+    margin: 0 auto 22px;
     max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: 999px;
+    justify-content: flex-start;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button {
+    flex: 1 0 auto;
+    min-width: 0;
+    max-width: 240px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    border: 0;
+    border-radius: 999px;
+    padding: 9px 16px;
+    background: transparent;
+    color: var(--text-2);
   }
-  .actions button { background: rgba(244, 241, 230, .06); }
-  .actions button:hover { background: rgba(244, 241, 230, .18); }
-
-  button:focus-visible, td:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
+  .tabs button:hover { color: var(--text); background: rgba(255, 255, 255, .10); }
+  .tabs button.active {
+    background: rgba(255, 255, 255, .92);
+    color: #1c2b3a;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
   }
 
-  .card { display: none; animation: fade .25s ease; }
-  .card.active { display: block; }
-  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .card { display: none; }
+  .card.active { display: block; animation: rise .3s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .card h2 {
-    margin: 0 0 14px;
-    font-size: clamp(20px, 3.4vw, 24px);
-    font-weight: normal;
+    margin: 4px 0 16px;
+    font-size: clamp(20px, 3.4vw, 26px);
+    font-weight: 600;
     text-align: center;
-    font-style: italic;
+    letter-spacing: -.01em;
   }
 
-  .sheet {
-    background: var(--cell);
-    border-radius: var(--radius);
-    overflow: hidden;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, .25), inset 0 0 0 1px rgba(244, 241, 230, .08);
-  }
+  .sheet { border-radius: var(--radius-lg); overflow: hidden; }
   table { width: 100%; border-collapse: collapse; }
   th, td {
-    border-bottom: 1px solid rgba(244, 241, 230, .22);
-    padding: 14px 16px;
+    padding: 16px 20px;
     text-align: left;
     vertical-align: top;
     line-height: 1.5;
+    border-top: 1px solid var(--hairline);
   }
-  tr:last-child th, tr:last-child td { border-bottom: none; }
+  tr:first-child th, tr:first-child td { border-top: none; }
   th {
     width: 30%;
-    font-size: 13px;
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-    color: var(--muted);
-    background: var(--cell-head);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-2);
     hyphens: auto;
     overflow-wrap: anywhere;
   }
   td {
     font-size: 17px;
     white-space: pre-wrap;
-    outline: none;
     overflow-wrap: anywhere;
-    transition: background .15s ease;
+    user-select: text;
   }
-  td:hover { background: rgba(244, 241, 230, .05); }
-  td:focus { background: rgba(244, 241, 230, .12); }
-  td:empty::before {
-    content: attr(data-ph);
-    opacity: .5;
-    font-style: italic;
-  }
-  tr:first-child td { font-size: 22px; font-weight: bold; }
+  td.empty { color: var(--text-3); font-style: italic; }
+  tr:first-child td { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+  tbody tr { transition: background .15s ease; }
+  tbody tr:hover { background: rgba(255, 255, 255, .06); }
 
-  .status {
-    min-height: 1.3em;
-    margin: 18px 0 0;
-    text-align: center;
-    font-size: 14px;
-    color: var(--muted);
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 24px;
+  }
+  .actions button {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-edge);
+    background: var(--glass-fill-strong);
+    color: var(--text);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 6px 20px rgba(10, 30, 50, .18), inset 0 1px 0 rgba(255, 255, 255, .5);
+    transition: transform .12s ease, background .15s ease;
+  }
+  .actions button:hover { background: rgba(255, 255, 255, .36); }
+  .actions button:active { transform: scale(.97); }
+  .actions button.primary { background: var(--tint); border-color: transparent; color: #fff; }
+  .actions button.primary:hover { background: #2a93ff; }
+
+  button:focus-visible, td:focus-visible {
+    outline: 3px solid rgba(255, 255, 255, .9);
+    outline-offset: 3px;
   }
 
   @media (max-width: 560px) {
-    .wrap { padding: 28px 12px 40px; }
-    th { width: 36%; font-size: 12px; padding: 12px 10px; }
-    td { font-size: 16px; padding: 12px 10px; }
+    .wrap { padding: 28px 12px 44px; }
+    th, td { padding: 13px 14px; }
+    th { width: 36%; font-size: 13px; }
+    td { font-size: 16px; }
     tr:first-child td { font-size: 19px; }
     .actions button { flex: 1 1 100%; }
   }
@@ -168,16 +192,18 @@
   @media print {
     @page { size: A4; margin: 18mm; }
     body { background: #fff; color: #1d2b24; }
-    h1, .sub, .tabs, .actions, .status, header { display: none; }
+    body::before, body::after, .bg-mid { display: none; }
+    h1, .sub, .tabs, .actions, header { display: none; }
     .wrap { max-width: none; padding: 0; }
-    .card h2 { display: block; color: #2f4a3c; font-size: 22px; margin-bottom: 14px; }
-    .sheet { background: #fff; border-radius: 0; box-shadow: none; }
-    table { background: #fff; }
-    th, td { border: 1.5px solid #2f4a3c; border-bottom-width: 1.5px; }
-    th { background: #e3efe7; color: #2f4a3c; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .glass { background: none; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .card h2 { display: block; color: #1d2b24; font-size: 22px; margin: 0 0 14px; }
+    .sheet { border-radius: 0; }
+    table { border: 1.5px solid #8aa096; }
+    th, td { border-top: 1px solid #8aa096; color: #1d2b24; }
+    th { background: #eef4f0; width: 30%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     td { font-size: 15px; }
-    td:hover { background: none; }
-    td:empty::before { content: ""; }
+    td.empty { font-style: normal; }
+    tbody tr:hover { background: none; }
     .card { animation: none; }
     body.all .card { display: block; break-after: page; }
     body.all .card:last-child { break-after: auto; }
@@ -185,22 +211,18 @@
 </style>
 </head>
 <body>
+<div class="bg-mid" aria-hidden="true"></div>
 <div class="wrap">
   <header>
     <h1>Природные зоны</h1>
     <p class="sub">Таблицы по шести фильмам</p>
   </header>
-  <div class="tabs" id="tabs" role="tablist" aria-label="Фильмы"></div>
+  <div class="tabs glass" id="tabs" role="tablist" aria-label="Фильмы"></div>
   <div id="cards"></div>
   <div class="actions">
-    <button type="button" onclick="printPdf(false)">Сохранить эту таблицу в PDF</button>
+    <button type="button" class="primary" onclick="printPdf(false)">Сохранить эту таблицу в PDF</button>
     <button type="button" onclick="printPdf(true)">Сохранить все шесть в PDF</button>
   </div>
-  <div class="actions">
-    <button type="button" onclick="clearCurrent()">Очистить эту таблицу</button>
-    <button type="button" onclick="restoreDefaults()">Вернуть исходные ответы</button>
-  </div>
-  <p class="status" id="status" role="status" aria-live="polite"></p>
 </div>
 <script>
   // Ответы по фильмам. Пустые заготовки ждут остальные пять фильмов
@@ -218,53 +240,24 @@
   ];
 
   const ROWS = [
-    ["zone", "Природная зона", "например: Субтропики"],
-    ["where", "Где находится", "впишите ответ"],
-    ["climate", "Климат", "впишите ответ"],
-    ["plants", "Растения", "впишите ответ"],
-    ["animals", "Животные", "впишите ответ"],
-    ["use", "Использование человеком", "впишите ответ"]
+    ["zone", "Природная зона"],
+    ["where", "Где находится"],
+    ["climate", "Климат"],
+    ["plants", "Растения"],
+    ["animals", "Животные"],
+    ["use", "Использование человеком"]
   ];
 
-  const KEY = "prirodnye-zony-3";
   const TITLE_PREFIX = "Природные зоны. Фильм ";
-
   const tabsEl = document.getElementById("tabs");
   const cardsEl = document.getElementById("cards");
-  const statusEl = document.getElementById("status");
-
-  // Загрузка: пустая строка, введённая пользователем, сохраняется как пустая
-  // (раньше она подменялась исходным текстом фильма).
-  function loadData() {
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-    return FILMS.map((film, i) => {
-      const copy = {};
-      for (const [key] of ROWS) {
-        const s = saved && saved[i] ? saved[i][key] : undefined;
-        copy[key] = typeof s === "string" ? s : (film[key] || "");
-      }
-      return copy;
-    });
-  }
-
-  let data = loadData();
   let current = 0;
 
-  function save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(data));
-      statusEl.textContent = "Сохранено в этом браузере: " + new Date().toLocaleTimeString("ru-RU");
-    } catch (e) {
-      statusEl.textContent = "Не удалось сохранить: хранилище браузера недоступно";
-    }
-  }
-
-  const tabLabel = (i) => data[i].zone.trim() || "Фильм " + (i + 1);
-  const heading = (i) => data[i].zone.trim() || TITLE_PREFIX + (i + 1);
+  const tabLabel = (i) => FILMS[i].zone.trim() || "Фильм " + (i + 1);
+  const heading = (i) => FILMS[i].zone.trim() || TITLE_PREFIX + (i + 1);
 
   function show(n) {
-    current = (n + data.length) % data.length;
+    current = (n + FILMS.length) % FILMS.length;
     [...tabsEl.children].forEach((b, i) => {
       const on = i === current;
       b.classList.toggle("active", on);
@@ -274,70 +267,49 @@
     [...cardsEl.children].forEach((c, i) => c.classList.toggle("active", i === current));
   }
 
-  function render() {
-    tabsEl.innerHTML = "";
-    cardsEl.innerHTML = "";
+  FILMS.forEach((film, i) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.setAttribute("role", "tab");
+    tab.textContent = tabLabel(i);
+    tab.onclick = () => show(i);
+    tab.onkeydown = (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        show(current + (e.key === "ArrowRight" ? 1 : -1));
+        tabsEl.children[current].focus();
+      }
+    };
+    tabsEl.appendChild(tab);
 
-    data.forEach((film, i) => {
-      const tab = document.createElement("button");
-      tab.type = "button";
-      tab.setAttribute("role", "tab");
-      tab.onclick = () => show(i);
-      tab.onkeydown = (e) => {
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-          e.preventDefault();
-          show(current + (e.key === "ArrowRight" ? 1 : -1));
-          tabsEl.children[current].focus();
-        }
-      };
-      tabsEl.appendChild(tab);
+    const card = document.createElement("section");
+    card.className = "card";
+    card.setAttribute("role", "tabpanel");
 
-      const card = document.createElement("section");
-      card.className = "card";
-      card.setAttribute("role", "tabpanel");
-      const title = document.createElement("h2");
-      const sheet = document.createElement("div");
-      sheet.className = "sheet";
-      const table = document.createElement("table");
-      sheet.appendChild(table);
+    const title = document.createElement("h2");
+    title.textContent = heading(i);
 
-      const refreshHeader = () => {
-        tab.textContent = tabLabel(i);
-        title.textContent = heading(i);
-      };
+    const sheet = document.createElement("div");
+    sheet.className = "sheet glass";
+    const table = document.createElement("table");
 
-      ROWS.forEach(([key, rowLabel, hint]) => {
-        const tr = table.insertRow();
-        const th = document.createElement("th");
-        th.textContent = rowLabel;
-        tr.appendChild(th);
+    ROWS.forEach(([key, rowLabel]) => {
+      const tr = table.insertRow();
+      const th = document.createElement("th");
+      th.textContent = rowLabel;
+      tr.appendChild(th);
 
-        const td = tr.insertCell();
-        td.contentEditable = "true";
-        td.spellcheck = true;
-        td.dataset.ph = hint;
-        td.setAttribute("aria-label", rowLabel);
-        td.textContent = film[key];
-        td.oninput = () => {
-          film[key] = td.innerText.trim();
-          if (!film[key]) td.innerHTML = "";
-          if (key === "zone") refreshHeader();
-          save();
-        };
-        td.onpaste = (e) => {
-          // Вставляем только простой текст, без чужого форматирования
-          e.preventDefault();
-          document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
-        };
-      });
-
-      refreshHeader();
-      card.append(title, sheet);
-      cardsEl.appendChild(card);
+      const td = tr.insertCell();
+      const value = film[key].trim();
+      td.textContent = value || "—";
+      td.classList.toggle("empty", !value);
+      td.setAttribute("aria-label", rowLabel + ": " + (value || "нет данных"));
     });
 
-    show(Math.min(current, data.length - 1));
-  }
+    sheet.appendChild(table);
+    card.append(title, sheet);
+    cardsEl.appendChild(card);
+  });
 
   function printPdf(all) {
     document.body.classList.toggle("all", all);
@@ -345,25 +317,7 @@
   }
   window.onafterprint = () => document.body.classList.remove("all");
 
-  function clearCurrent() {
-    if (!confirm("Очистить таблицу «" + tabLabel(current) + "»?")) return;
-    data[current] = { ...EMPTY };
-    save();
-    render();
-  }
-
-  function restoreDefaults() {
-    if (!confirm("Вернуть исходные ответы? Все ваши изменения будут потеряны.")) return;
-    data = FILMS.map((film) => {
-      const copy = {};
-      for (const [key] of ROWS) copy[key] = film[key] || "";
-      return copy;
-    });
-    save();
-    render();
-  }
-
-  render();
+  show(0);
 </script>
 </body>
 </html>
