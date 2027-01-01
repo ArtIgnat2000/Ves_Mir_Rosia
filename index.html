@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Природные зоны: таблицы по фильмам</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #2f4a3c; color: #f4f1e6; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { margin: 0 0 6px; font-size: 30px; text-align: center; }
+  .sub { margin: 0 0 22px; text-align: center; opacity: .8; }
+  .tabs, .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .tabs { margin-bottom: 16px; }
+  .actions { margin-top: 18px; }
+  button { font: inherit; cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 2px solid #f4f1e6; background: transparent; color: #f4f1e6; }
+  button:hover { background: rgba(244, 241, 230, .12); }
+  button.active { background: #f4f1e6; color: #2f4a3c; font-weight: bold; }
+  button:focus-visible, td:focus-visible { outline: 3px solid #ffd966; outline-offset: 2px; }
+  .card { display: none; }
+  .card.active { display: block; }
+  .card h2 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+  table { width: 100%; border-collapse: collapse; background: #3a5a49; }
+  th, td { border: 2px solid #f4f1e6; padding: 12px 14px; text-align: left; vertical-align: top; line-height: 1.45; }
+  th { width: 32%; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; hyphens: auto; overflow-wrap: anywhere; }
+  td { font-size: 17px; white-space: pre-wrap; outline: none; overflow-wrap: anywhere; }
+  td:focus { background: #456b57; }
+  td:empty::before { content: attr(data-ph); opacity: .5; font-style: italic; }
+  tr:first-child td { font-size: 22px; font-weight: bold; }
+  .status { min-height: 1.3em; margin-top: 14px; text-align: center; font-size: 14px; opacity: .75; }
+
+  @media print {
+    @page { size: A4; margin: 18mm; }
+    body { background: #fff; color: #1d2b24; }
+    h1, .sub, .tabs, .actions, .status { display: none; }
+    .wrap { max-width: none; padding: 0; }
+    .card h2 { color: #2f4a3c; font-size: 22px; }
+    table { background: #fff; }
+    th, td { border: 1.5px solid #2f4a3c; }
+    th { background: #e3efe7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    td { font-size: 15px; }
+    td:empty::before { content: ""; }
+    body.all .card { display: block; break-after: page; }
+    body.all .card:last-child { break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Природные зоны</h1>
+  <p class="sub">Таблицы по шести фильмам</p>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Фильмы"></div>
+  <div id="cards"></div>
+  <div class="actions">
+    <button type="button" onclick="printPdf(false)">Сохранить эту таблицу в PDF</button>
+    <button type="button" onclick="printPdf(true)">Сохранить все шесть в PDF</button>
+  </div>
+  <div class="actions">
+    <button type="button" onclick="clearCurrent()">Очистить эту таблицу</button>
+    <button type="button" onclick="restoreDefaults()">Вернуть исходные ответы</button>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+</div>
+<script>
+  // Ответы по фильмам. Пустые заготовки ждут остальные пять фильмов
+  const EMPTY = { zone: "", where: "", climate: "", plants: "", animals: "", use: "" };
+  const FILMS = [
+    { // Фильм 1: «Рельеф Средней полосы России»
+      zone: "Смешанные и широколиственные леса",
+      where: "На Восточно-Европейской равнине, самой крупной в России; на юге — Среднерусская возвышенность. Рельеф равнинный, местами возвышенности и кряжи, много полноводных рек",
+      climate: "Умеренно континентальный: снежная, умеренно морозная зима, тёплое и достаточно влажное лето",
+      plants: "Смешанные и широколиственные леса, обилие лугов с разнотравьем",
+      animals: "Лось, кабан, заяц, белка, лиса",
+      use: "Города, поля, заготовка леса"
+    },
+    EMPTY, EMPTY, EMPTY, EMPTY, EMPTY
+  ];
+
+  const ROWS = [
+    ["zone", "Природная зона", "например: Субтропики"],
+    ["where", "Где находится", "впишите ответ"],
+    ["climate", "Климат", "впишите ответ"],
+    ["plants", "Растения", "впишите ответ"],
+    ["animals", "Животные", "впишите ответ"],
+    ["use", "Использование человеком", "впишите ответ"]
+  ];
+
+  const KEY = "prirodnye-zony-3";
+  const TITLE_PREFIX = "Природные зоны. Фильм ";
+
+  const tabsEl = document.getElementById("tabs");
+  const cardsEl = document.getElementById("cards");
+  const statusEl = document.getElementById("status");
+
+  // Загрузка: пустая строка, введённая пользователем, сохраняется как пустая
+  // (раньше она подменялась исходным текстом фильма).
+  function loadData() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    return FILMS.map((film, i) => {
+      const copy = {};
+      for (const [key] of ROWS) {
+        const s = saved && saved[i] ? saved[i][key] : undefined;
+        copy[key] = typeof s === "string" ? s : (film[key] || "");
+      }
+      return copy;
+    });
+  }
+
+  let data = loadData();
+  let current = 0;
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
+      statusEl.textContent = "Сохранено в этом браузере: " + new Date().toLocaleTimeString("ru-RU");
+    } catch (e) {
+      statusEl.textContent = "Не удалось сохранить: хранилище браузера недоступно";
+    }
+  }
+
+  const tabLabel = (i) => data[i].zone.trim() || "Фильм " + (i + 1);
+  const heading = (i) => data[i].zone.trim() || TITLE_PREFIX + (i + 1);
+
+  function show(n) {
+    current = (n + data.length) % data.length;
+    [...tabsEl.children].forEach((b, i) => {
+      const on = i === current;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    [...cardsEl.children].forEach((c, i) => c.classList.toggle("active", i === current));
+  }
+
+  function render() {
+    tabsEl.innerHTML = "";
+    cardsEl.innerHTML = "";
+
+    data.forEach((film, i) => {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.setAttribute("role", "tab");
+      tab.onclick = () => show(i);
+      tab.onkeydown = (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          show(current + (e.key === "ArrowRight" ? 1 : -1));
+          tabsEl.children[current].focus();
+        }
+      };
+      tabsEl.appendChild(tab);
+
+      const card = document.createElement("section");
+      card.className = "card";
+      card.setAttribute("role", "tabpanel");
+      const title = document.createElement("h2");
+      const table = document.createElement("table");
+
+      const refreshHeader = () => {
+        tab.textContent = tabLabel(i);
+        title.textContent = heading(i);
+      };
+
+      ROWS.forEach(([key, rowLabel, hint]) => {
+        const tr = table.insertRow();
+        const th = document.createElement("th");
+        th.textContent = rowLabel;
+        tr.appendChild(th);
+
+        const td = tr.insertCell();
+        td.contentEditable = "true";
+        td.spellcheck = true;
+        td.dataset.ph = hint;
+        td.setAttribute("aria-label", rowLabel);
+        td.textContent = film[key];
+        td.oninput = () => {
+          film[key] = td.innerText.trim();
+          if (!film[key]) td.innerHTML = "";
+          if (key === "zone") refreshHeader();
+          save();
+        };
+        td.onpaste = (e) => {
+          // Вставляем только простой текст, без чужого форматирования
+          e.preventDefault();
+          document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+        };
+      });
+
+      refreshHeader();
+      card.append(title, table);
+      cardsEl.appendChild(card);
+    });
+
+    show(Math.min(current, data.length - 1));
+  }
+
+  function printPdf(all) {
+    document.body.classList.toggle("all", all);
+    window.print();
+  }
+  window.onafterprint = () => document.body.classList.remove("all");
+
+  function clearCurrent() {
+    if (!confirm("Очистить таблицу «" + tabLabel(current) + "»?")) return;
+    data[current] = { ...EMPTY };
+    save();
+    render();
+  }
+
+  function restoreDefaults() {
+    if (!confirm("Вернуть исходные ответы? Все ваши изменения будут потеряны.")) return;
+    data = FILMS.map((film) => {
+      const copy = {};
+      for (const [key] of ROWS) copy[key] = film[key] || "";
+      return copy;
+    });
+    save();
+    render();
+  }
+
+  render();
+</script>
+</body>
+</html>
