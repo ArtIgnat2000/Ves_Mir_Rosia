@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<script>
+  // Тема до отрисовки, чтобы не было мигания
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("prirodnye-zony-theme"); } catch (e) {}
+    if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Природные зоны: таблицы по фильмам</title>
+<style>
+  :root {
+    --bg: #070a14;
+    --bg-base: #0a0e1c;
+    --surface: linear-gradient(160deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .06));
+    --fill: rgba(255, 255, 255, .12);
+    --fill-hover: rgba(255, 255, 255, .2);
+    --edge: rgba(255, 255, 255, .24);
+    --hairline: rgba(255, 255, 255, .14);
+    --row-hover: rgba(255, 255, 255, .05);
+    --text: #f5f5f7;
+    --text-2: #a1a1a6;
+    --text-3: #6e6e73;
+    --accent: #0a84ff;
+    --accent-2: #64d2ff;
+    --tab-track: rgba(255, 255, 255, .12);
+    --tab-bg: rgba(255, 255, 255, .28);
+    --tab-fg: #ffffff;
+    --blob-o: .8;
+    --blob-o2: .45;
+    --shadow: rgba(0, 0, 0, .7);
+    --radius: 22px;
+    --ease: cubic-bezier(.25, .1, .25, 1);
+  }
+  html[data-theme="light"] {
+    --bg: #eef2fb;
+    --bg-base: #eef2fb;
+    --surface: linear-gradient(160deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .6));
+    --fill: rgba(120, 120, 128, .14);
+    --fill-hover: rgba(120, 120, 128, .24);
+    --edge: rgba(255, 255, 255, .9);
+    --hairline: rgba(60, 60, 67, .12);
+    --row-hover: rgba(0, 0, 0, .03);
+    --text: #1d1d1f;
+    --text-2: #6e6e73;
+    --text-3: #8e8e93;
+    --accent: #0071e3;
+    --accent-2: #0071e3;
+    --tab-track: rgba(120, 120, 128, .14);
+    --tab-bg: #ffffff;
+    --tab-fg: #1d1d1f;
+    --blob-o: .55;
+    --blob-o2: .35;
+    --shadow: rgba(30, 50, 90, .25);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg-base);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    transition: background-color .6s var(--ease), color .6s var(--ease);
+  }
+  /* Мягкое ambient-свечение, как на страницах Apple */
+  .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
+  .bg span {
+    position: absolute; border-radius: 50%; filter: blur(90px); opacity: var(--blob-o);
+    transition: opacity .6s var(--ease);
+    animation: drift 24s ease-in-out infinite alternate;
+  }
+  .bg span:nth-child(1) { width: 62vmax; height: 62vmax; top: -24vmax; left: -18vmax; background: radial-gradient(circle, #0a84ff, #0a84ff00 70%); }
+  .bg span:nth-child(2) { width: 55vmax; height: 55vmax; bottom: -24vmax; right: -16vmax; background: radial-gradient(circle, #bf5af2, #bf5af200 70%); animation-duration: 30s; }
+  .bg span:nth-child(3) { display: block; width: 40vmax; height: 40vmax; top: 30%; left: 40%; background: radial-gradient(circle, #64d2ff, #64d2ff00 70%); opacity: var(--blob-o2); animation-duration: 34s; }
+  @keyframes drift {
+    from { transform: translate(0, 0); }
+    to   { transform: translate(8vmax, 5vmax); }
+  }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 64px 22px 72px; }
+
+  header { position: relative; text-align: center; margin-bottom: 36px; }
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(38px, 7vw, 60px);
+    font-weight: 700;
+    letter-spacing: -.035em;
+    line-height: 1.05;
+  }
+  .sub { margin: 0; color: var(--text-2); font-size: 19px; letter-spacing: -.01em; }
+
+  /* Сегментированный контрол в стиле iOS */
+  .tabs {
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    margin: 0 auto 30px;
+    justify-content: center;
+    background: var(--tab-track);
+    border-radius: 12px;
+    max-width: 100%;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .tabs button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -.01em;
+    cursor: pointer;
+    border: 0;
+    border-radius: 9px;
+    padding: 7px 14px;
+    background: transparent;
+    color: var(--text);
+    transition: background .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease);
+  }
+  .tabs button:hover { background: var(--row-hover); }
+  .tabs button.active {
+    background: var(--tab-bg);
+    color: var(--tab-fg);
+    font-weight: 600;
+    box-shadow: 0 4px 14px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .4);
+  }
+
+  .card { display: none; }
+  .card.active { display: block; animation: rise .5s var(--ease); }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .card h2 {
+    margin: 0 0 20px;
+    font-size: clamp(26px, 4vw, 34px);
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: -.025em;
+  }
+
+  /* Карточка в стиле iOS: матовое стекло, скругления, тонкие линии */
+  .sheet {
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+    -webkit-backdrop-filter: blur(40px) saturate(190%);
+    backdrop-filter: blur(40px) saturate(190%);
+    border: 1px solid var(--edge);
+    box-shadow: 0 40px 80px -24px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .35);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    padding: 16px 22px;
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.5;
+    border-top: 1px solid var(--hairline);
+  }
+  tr:first-child th, tr:first-child td { border-top: none; }
+  th {
+    width: 28%;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-2);
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+  td {
+    font-size: 17px;
+    letter-spacing: -.01em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  td.empty { color: var(--text-3); font-style: italic; }
+  tr:first-child th { color: var(--text-2); }
+  tr:first-child td { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+  tbody tr { transition: background .2s ease; }
+  tbody tr:hover { background: var(--row-hover); }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 30px;
+  }
+  .actions button {
+    font: inherit;
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: -.01em;
+    cursor: pointer;
+    padding: 12px 26px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--fill);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+    color: var(--accent-2);
+    transition: background .2s var(--ease), transform .15s var(--ease), opacity .2s;
+  }
+  .actions button:hover { background: var(--fill-hover); }
+  .actions button:active { transform: scale(.97); opacity: .85; }
+  .actions button.primary { background: linear-gradient(180deg, #2997ff, #0a7cf0); color: #fff; font-weight: 600; box-shadow: 0 10px 30px rgba(10, 132, 255, .4), inset 0 1px 0 rgba(255, 255, 255, .35); }
+  .actions button.primary:hover { background: linear-gradient(180deg, #4aa5ff, #1a8cff); }
+
+  button:focus-visible, td:focus-visible {
+    outline: 3px solid rgba(10, 132, 255, .8);
+    outline-offset: 3px;
+  }
+
+
+  /* Переключатель темы */
+  .theme-toggle {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    background: var(--fill);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    color: var(--text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+    transition: background .3s var(--ease), transform .2s var(--ease);
+  }
+  .theme-toggle:hover { background: var(--fill-hover); }
+  .theme-toggle:active { transform: scale(.92); }
+  .theme-toggle svg {
+    width: 20px; height: 20px;
+    transition: transform .6s var(--ease), opacity .4s var(--ease);
+  }
+  .theme-toggle .moon { position: absolute; opacity: 0; transform: rotate(-90deg) scale(.5); }
+  html[data-theme="light"] .theme-toggle .sun { opacity: 0; transform: rotate(90deg) scale(.5); }
+  html[data-theme="light"] .theme-toggle .moon { opacity: 1; transform: none; }
+  html:not([data-theme="light"]) .theme-toggle .sun { opacity: 1; transform: none; }
+  .theme-toggle.spin svg { animation: spin .6s var(--ease); }
+  @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+
+  /* Появление шапки и панелей при загрузке */
+  .intro { animation: rise-in .8s var(--ease) both; }
+  .intro.d1 { animation-delay: .05s; }
+  .intro.d2 { animation-delay: .15s; }
+  .intro.d3 { animation-delay: .25s; }
+  .intro.d4 { animation-delay: .35s; }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+  /* Строки таблицы появляются по очереди */
+  .card.active tbody tr { animation: row-in .55s var(--ease) both; }
+  .card.active tbody tr:nth-child(1) { animation-delay: .05s; }
+  .card.active tbody tr:nth-child(2) { animation-delay: .12s; }
+  .card.active tbody tr:nth-child(3) { animation-delay: .19s; }
+  .card.active tbody tr:nth-child(4) { animation-delay: .26s; }
+  .card.active tbody tr:nth-child(5) { animation-delay: .33s; }
+  .card.active tbody tr:nth-child(6) { animation-delay: .40s; }
+  @keyframes row-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+  .card.active .card-title { animation: rise-in .5s var(--ease) both; }
+
+  /* Блеск при наведении на кнопки */
+  .actions button { position: relative; overflow: hidden; }
+  .actions button::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform .7s var(--ease);
+    pointer-events: none;
+  }
+  .actions button:hover::after { transform: translateX(120%); }
+
+  /* Вкладки: нажатие и смена с плавным подъёмом */
+  .tabs button.active { animation: pop .35s var(--ease); }
+  @keyframes pop { from { transform: scale(.94); } to { transform: none; } }
+
+  /* Снижение анимаций, если включено в системе */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+    .bg span { animation: none; }
+  }
+
+  @media (max-width: 560px) {
+    .wrap { padding: 44px 14px 52px; }
+    header { margin-bottom: 26px; }
+    .sub { font-size: 17px; }
+    th, td { padding: 13px 15px; }
+    th { width: 34%; font-size: 13px; }
+    td { font-size: 16px; }
+    tr:first-child td { font-size: 19px; }
+    .tabs button { font-size: 13px; padding: 6px 10px; }
+    .actions button { flex: 1 1 100%; }
+  }
+
+  @media print {
+    @page { size: A4; margin: 18mm; }
+    body { background: #fff; color: #1d1d1f; }
+    .bg, header, .tabs, .actions { display: none; }
+    .wrap { max-width: none; padding: 0; }
+    .sheet { background: none; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
+    .card h2 { display: block; color: #1d1d1f; font-size: 22px; margin: 0 0 14px; }
+    table { border: 1px solid #c7c7cc; }
+    th, td { border-top: 1px solid #c7c7cc; color: #1d1d1f; }
+    th { background: #f2f2f7; color: #3a3a3c; width: 30%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    td { font-size: 15px; }
+    td.empty { font-style: normal; }
+    tbody tr:hover { background: none; }
+    .card { animation: none; }
+    body.all .card { display: block; break-after: page; }
+    body.all .card:last-child { break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="wrap">
+  <header>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Переключить светлую и тёмную тему" title="Светлая / тёмная тема">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <h1 class="intro d1">Природные зоны</h1>
+    <p class="sub intro d2">Таблицы по шести фильмам</p>
+  </header>
+  <div class="tabs glass intro d3" id="tabs" role="tablist" aria-label="Фильмы"></div>
+  <div id="cards"></div>
+  <div class="actions intro d4">
+    <button type="button" class="primary" onclick="printPdf(false)">Сохранить эту таблицу в PDF</button>
+    <button type="button" onclick="printPdf(true)">Сохранить все шесть в PDF</button>
+  </div>
+</div>
+<script>
+  // Ответы по фильмам. Порядок: фильм 1 — «Рельеф Средней полосы России», далее — по плейлисту «Весь мир - Россия»
+  const FILMS = [
+    { // Фильм 1: «Рельеф Средней полосы России»
+      zone: "Рельеф Средней полосы России",
+      where: "Восточно-Европейская равнина; на юге — Среднерусская возвышенность",
+      climate: "Умеренно континентальный: снежная зима, тёплое влажное лето",
+      plants: "Смешанные и широколиственные леса, луга",
+      animals: "Лось, кабан, заяц, белка, лиса",
+      use: "Города, поля, заготовка леса"
+    },
+    { // Фильм 2: «Российская Арктика»
+      zone: "Российская Арктика",
+      where: "Север равнин, Таймыр, Чукотка, арктические острова",
+      climate: "Арктический: долгая холодная зима, короткое прохладное лето, сильные ветры",
+      plants: "Лишайники, мхи, осоки, карликовые кустарники",
+      animals: "Белый медведь, песец, северный олень, морж, тюлень, полярная сова",
+      use: "Добыча нефти и газа, полярные станции, оленеводство, рыболовство"
+    },
+    { // Фильм 3: «Степи и пустыни России»
+      zone: "Степи и пустыни России",
+      where: "Юг Восточно-Европейской равнины, Заволжье, юг Западной Сибири, Прикаспий",
+      climate: "Резко континентальный, засушливый: жаркое лето, холодная зима, мало осадков",
+      plants: "Ковыль, типчак, полынь; в пустынях — солянки, саксаул",
+      animals: "Суслики, тушканчики, сайгак, дрофа, ящерицы",
+      use: "Пашня, выпас скота, орошение, добыча нефти и газа"
+    },
+    { // Фильм 4: «Тайга»
+      zone: "Тайга",
+      where: "Север равнин, Сибирь, Дальний Восток, Урал",
+      climate: "Умеренно континентальный: долгая холодная зима, короткое тёплое лето",
+      plants: "Ель, пихта, сосна, лиственница, кедр; берёза, брусника, мхи",
+      animals: "Бурый медведь, лось, рысь, соболь, волк, глухарь",
+      use: "Лесозаготовка, охота, сбор ягод и грибов, добыча полезных ископаемых"
+    },
+    { // Фильм 5: «Субтропики»
+      zone: "Субтропики",
+      where: "Черноморское побережье Кавказа, Краснодарский край, южный берег Крыма",
+      climate: "Влажный субтропический: мягкая зима, жаркое лето, много осадков",
+      plants: "Лавр, самшит, магнолия, кипарис, цитрусовые, чайный куст",
+      animals: "Кабан, барсук, куница, рысь, ящерицы",
+      use: "Курорты, выращивание чая и цитрусовых, охрана природы"
+    },
+    { // Фильм 6: «Горы России»
+      zone: "Горы России",
+      where: "Кавказ, Урал, Алтай, Саяны, Камчатка, Хибины",
+      climate: "Холоднее с высотой (около 0,6 °C на каждые 100 м), ледники в высокогорье",
+      plants: "Леса у подножия, выше — альпийские луга, каменистые россыпи",
+      animals: "Тур, горный баран, сурок, пищуха, снежный барс (Алтай, Саяны)",
+      use: "Туризм, альпинизм, добыча руд, ГЭС, заповедники"
+    }
+  ];
+
+  const ROWS = [
+    ["zone", "Природная зона"],
+    ["where", "Где находится"],
+    ["climate", "Климат"],
+    ["plants", "Растения"],
+    ["animals", "Животные"],
+    ["use", "Использование человеком"]
+  ];
+
+  const TITLE_PREFIX = "Природные зоны. Фильм ";
+  const tabsEl = document.getElementById("tabs");
+  const cardsEl = document.getElementById("cards");
+  let current = 0;
+
+  const tabLabel = (i) => FILMS[i].zone.trim() || "Фильм " + (i + 1);
+  const heading = (i) => FILMS[i].zone.trim() || TITLE_PREFIX + (i + 1);
+
+  function show(n) {
+    current = (n + FILMS.length) % FILMS.length;
+    [...tabsEl.children].forEach((b, i) => {
+      const on = i === current;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    [...cardsEl.children].forEach((c, i) => c.classList.toggle("active", i === current));
+  }
+
+  FILMS.forEach((film, i) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.setAttribute("role", "tab");
+    tab.textContent = tabLabel(i);
+    tab.onclick = () => show(i);
+    tab.onkeydown = (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        show(current + (e.key === "ArrowRight" ? 1 : -1));
+        tabsEl.children[current].focus();
+      }
+    };
+    tabsEl.appendChild(tab);
+
+    const card = document.createElement("section");
+    card.className = "card";
+    card.setAttribute("role", "tabpanel");
+
+    const title = document.createElement("h2");
+    title.textContent = heading(i);
+    title.className = "card-title";
+
+    const sheet = document.createElement("div");
+    sheet.className = "sheet glass";
+    const table = document.createElement("table");
+
+    ROWS.forEach(([key, rowLabel]) => {
+      const tr = table.insertRow();
+      const th = document.createElement("th");
+      th.textContent = rowLabel;
+      tr.appendChild(th);
+
+      const td = tr.insertCell();
+      const value = film[key].trim();
+      td.textContent = value || "—";
+      td.classList.toggle("empty", !value);
+      td.setAttribute("aria-label", rowLabel + ": " + (value || "нет данных"));
+    });
+
+    sheet.appendChild(table);
+    card.append(title, sheet);
+    cardsEl.appendChild(card);
+  });
+
+  function printPdf(all) {
+    document.body.classList.toggle("all", all);
+    window.print();
+  }
+  window.onafterprint = () => document.body.classList.remove("all");
+
+  show(0);
+
+  // Переключение темы
+  const themeBtn = document.getElementById("themeToggle");
+  themeBtn.onclick = () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("prirodnye-zony-theme", next); } catch (e) {}
+    themeBtn.classList.remove("spin");
+    void themeBtn.offsetWidth;
+    themeBtn.classList.add("spin");
+  };
+</script>
+</body>
+</html>
