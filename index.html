@@ -7,17 +7,15 @@
 <title>Природные зоны: таблицы по фильмам</title>
 <style>
   :root {
-    --glass-fill: rgba(255, 255, 255, .16);
-    --glass-fill-strong: rgba(255, 255, 255, .28);
-    --glass-edge: rgba(255, 255, 255, .42);
-    --glass-shadow: 0 10px 40px rgba(10, 30, 50, .22);
+    --glass-fill: rgba(255, 255, 255, .14);
+    --glass-edge: rgba(255, 255, 255, .45);
+    --glass-shadow: 0 18px 50px rgba(5, 15, 35, .35);
     --text: #ffffff;
-    --text-2: rgba(255, 255, 255, .78);
+    --text-2: rgba(255, 255, 255, .8);
     --text-3: rgba(255, 255, 255, .55);
-    --hairline: rgba(255, 255, 255, .22);
-    --tint: #0a84ff;
-    --radius-lg: 28px;
-    --radius-md: 20px;
+    --hairline: rgba(255, 255, 255, .18);
+    --hue: 200;
+    --accent: hsl(var(--hue) 95% 68%);
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -26,95 +24,101 @@
     min-height: 100vh;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color: var(--text);
-    background: #1b3d5a;
+    background: #0d2235;
     overflow-x: hidden;
   }
-  /* Цветные «пятна» под стеклом, чтобы эффект блюра был заметен */
-  body::before, body::after {
-    content: "";
-    position: fixed;
-    z-index: -1;
-    border-radius: 50%;
-    filter: blur(60px);
-    opacity: .9;
+  /* Живые цветные пятна под стеклом */
+  .bg {
+    position: fixed; inset: -10%; z-index: -1; overflow: hidden;
+    background: linear-gradient(160deg, #0f2d45 0%, #16405a 50%, #241d55 100%);
   }
-  body::before {
-    width: 55vmax; height: 55vmax;
-    top: -18vmax; left: -12vmax;
-    background: radial-gradient(circle, #5ee0c8 0%, #2fa7c9 55%, transparent 70%);
+  .bg span {
+    position: absolute; border-radius: 50%; filter: blur(70px); opacity: .85;
+    animation: drift 18s ease-in-out infinite alternate;
   }
-  body::after {
-    width: 60vmax; height: 60vmax;
-    bottom: -22vmax; right: -16vmax;
-    background: radial-gradient(circle, #b18cff 0%, #ff8fb1 45%, transparent 70%);
-  }
-  .bg-mid {
-    position: fixed; z-index: -1; inset: 0;
-    background: linear-gradient(160deg, #24586f 0%, #1d4a62 45%, #2d3b6b 100%);
+  .bg span:nth-child(1) { width: 50vmax; height: 50vmax; top: -15vmax; left: -10vmax; background: #4ff0d0; }
+  .bg span:nth-child(2) { width: 45vmax; height: 45vmax; bottom: -18vmax; right: -12vmax; background: #c084fc; animation-duration: 22s; }
+  .bg span:nth-child(3) { width: 35vmax; height: 35vmax; top: 35%; left: 45%; background: #ff8fb1; opacity: .45; animation-duration: 26s; }
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(6vmax, 4vmax) scale(1.12); }
   }
 
-  .wrap { max-width: 880px; margin: 0 auto; padding: 44px 18px 60px; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 44px 18px 60px; }
 
-  header { text-align: center; margin-bottom: 26px; }
+  header { text-align: center; margin-bottom: 28px; }
   h1 {
-    margin: 0 0 6px;
-    font-size: clamp(28px, 5vw, 38px);
-    font-weight: 700;
-    letter-spacing: -.02em;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, .15);
+    margin: 0 0 8px;
+    font-size: clamp(30px, 5.5vw, 44px);
+    font-weight: 800;
+    letter-spacing: -.03em;
+    background: linear-gradient(180deg, #ffffff 30%, rgba(255, 255, 255, .65));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 18px rgba(0, 0, 0, .25));
   }
-  .sub { margin: 0; color: var(--text-2); font-size: 16px; }
+  .sub { margin: 0; color: var(--text-2); font-size: 16px; letter-spacing: .01em; }
 
-  /* Стеклянная панель */
+  /* Стеклянная панель с бликом по кромке */
   .glass {
-    background: var(--glass-fill);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    backdrop-filter: blur(28px) saturate(180%);
+    position: relative;
+    background: linear-gradient(145deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .06));
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    backdrop-filter: blur(30px) saturate(190%);
     border: 1px solid var(--glass-edge);
-    box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .08);
+    box-shadow: var(--glass-shadow),
+      inset 0 1px 0 rgba(255, 255, 255, .6),
+      inset 0 0 30px rgba(255, 255, 255, .04);
   }
 
-  /* Сегментированный переключатель фильмов */
+  /* Переключатель фильмов */
   .tabs {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    padding: 5px;
-    margin: 0 auto 22px;
+    padding: 6px;
+    margin: 0 auto 26px;
     justify-content: center;
-    border-radius: 24px;
+    border-radius: 26px;
   }
   .tabs button {
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
     border: 0;
     border-radius: 999px;
-    padding: 8px 14px;
-    font-size: 14px;
+    padding: 9px 15px;
     background: transparent;
     color: var(--text-2);
+    transition: background .2s ease, color .2s ease, transform .15s ease;
   }
-  .tabs button:hover { color: var(--text); background: rgba(255, 255, 255, .10); }
+  .tabs button:hover { color: var(--text); background: rgba(255, 255, 255, .12); }
+  .tabs button:active { transform: scale(.96); }
   .tabs button.active {
-    background: rgba(255, 255, 255, .92);
-    color: #1c2b3a;
-    font-weight: 600;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+    background: linear-gradient(135deg, #ffffff, #e6f3ff);
+    color: #15283a;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .25), 0 0 0 3px hsla(var(--hue), 95%, 70%, .35);
   }
 
   .card { display: none; }
-  .card.active { display: block; animation: rise .3s ease; }
-  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .card.active { display: block; animation: rise .45s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
   .card h2 {
-    margin: 4px 0 16px;
-    font-size: clamp(20px, 3.4vw, 26px);
-    font-weight: 600;
+    margin: 4px 0 18px;
+    font-size: clamp(22px, 3.6vw, 30px);
+    font-weight: 800;
     text-align: center;
-    letter-spacing: -.01em;
+    letter-spacing: -.02em;
+    color: var(--accent);
+    text-shadow: 0 2px 18px hsla(var(--hue), 95%, 60%, .45);
   }
 
-  .sheet { border-radius: var(--radius-lg); overflow: hidden; }
+  .sheet { border-radius: 30px; overflow: hidden; }
   table { width: 100%; border-collapse: collapse; }
   th, td {
-    padding: 12px 16px;
+    padding: 14px 18px;
     text-align: left;
     vertical-align: top;
     line-height: 1.5;
@@ -123,9 +127,11 @@
   tr:first-child th, tr:first-child td { border-top: none; }
   th {
     width: 26%;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--accent);
     hyphens: auto;
     overflow-wrap: anywhere;
   }
@@ -137,35 +143,39 @@
   }
   td.empty { color: var(--text-3); font-style: italic; }
   tr:first-child td { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
-  tbody tr { transition: background .15s ease; }
-  tbody tr:hover { background: rgba(255, 255, 255, .06); }
+  tbody tr { transition: background .2s ease; }
+  tbody tr:hover { background: rgba(255, 255, 255, .08); }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
     justify-content: center;
-    margin-top: 24px;
+    margin-top: 26px;
   }
   .actions button {
     font: inherit;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
-    padding: 12px 22px;
+    padding: 13px 24px;
     border-radius: 999px;
     border: 1px solid var(--glass-edge);
-    background: var(--glass-fill-strong);
+    background: linear-gradient(145deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .1));
     color: var(--text);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
-    box-shadow: 0 6px 20px rgba(10, 30, 50, .18), inset 0 1px 0 rgba(255, 255, 255, .5);
-    transition: transform .12s ease, background .15s ease;
+    box-shadow: 0 8px 24px rgba(5, 15, 35, .25), inset 0 1px 0 rgba(255, 255, 255, .55);
+    transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
   }
-  .actions button:hover { background: rgba(255, 255, 255, .36); }
+  .actions button:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(5, 15, 35, .3), inset 0 1px 0 rgba(255, 255, 255, .6); }
   .actions button:active { transform: scale(.97); }
-  .actions button.primary { background: var(--tint); border-color: transparent; color: #fff; }
-  .actions button.primary:hover { background: #2a93ff; }
+  .actions button.primary {
+    background: linear-gradient(135deg, #5ee7ff 0%, #3d7bff 55%, #9b5cff 100%);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 10px 28px rgba(61, 123, 255, .45), inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
 
   button:focus-visible, td:focus-visible {
     outline: 3px solid rgba(255, 255, 255, .9);
@@ -174,25 +184,24 @@
 
   @media (max-width: 560px) {
     .wrap { padding: 28px 12px 44px; }
-    th, td { padding: 13px 14px; }
-    th { width: 36%; font-size: 13px; }
-    td { font-size: 16px; }
-    tr:first-child td { font-size: 19px; }
+    th, td { padding: 12px 13px; }
+    th { width: 34%; font-size: 12px; }
+    td { font-size: 15px; }
+    tr:first-child td { font-size: 18px; }
     .actions button { flex: 1 1 100%; }
   }
 
   @media print {
     @page { size: A4; margin: 18mm; }
     body { background: #fff; color: #1d2b24; }
-    body::before, body::after, .bg-mid { display: none; }
-    h1, .sub, .tabs, .actions, header { display: none; }
+    .bg, header, .tabs, .actions { display: none; }
     .wrap { max-width: none; padding: 0; }
     .glass { background: none; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .card h2 { display: block; color: #1d2b24; font-size: 22px; margin: 0 0 14px; }
+    .card h2 { display: block; color: #1d2b24; text-shadow: none; font-size: 22px; margin: 0 0 14px; }
     .sheet { border-radius: 0; }
     table { border: 1.5px solid #8aa096; }
     th, td { border-top: 1px solid #8aa096; color: #1d2b24; }
-    th { background: #eef4f0; width: 30%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    th { background: #eef4f0; color: #2f4a3c; width: 30%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     td { font-size: 15px; }
     td.empty { font-style: normal; }
     tbody tr:hover { background: none; }
@@ -203,7 +212,7 @@
 </style>
 </head>
 <body>
-<div class="bg-mid" aria-hidden="true"></div>
+<div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
 <div class="wrap">
   <header>
     <h1>Природные зоны</h1>
@@ -278,6 +287,8 @@
     ["use", "Использование человеком"]
   ];
 
+  // Свой оттенок для каждого фильма
+  const HUES = [200, 185, 35, 140, 165, 260];
   const TITLE_PREFIX = "Природные зоны. Фильм ";
   const tabsEl = document.getElementById("tabs");
   const cardsEl = document.getElementById("cards");
@@ -314,6 +325,7 @@
 
     const card = document.createElement("section");
     card.className = "card";
+    card.style.setProperty("--hue", HUES[i % HUES.length]);
     card.setAttribute("role", "tabpanel");
 
     const title = document.createElement("h2");
